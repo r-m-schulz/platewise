@@ -1,0 +1,52 @@
+
+ RUN  v5.1.2 /home/user/platewise
+
+ ✓ src/lib/__tests__/router.test.ts > hash router > round-trips every route through plain hashes 5ms
+ ✓ src/lib/__tests__/router.test.ts > hash router > still accepts older #/path links and falls back to plan 1ms
+ ✓ src/lib/__tests__/dataset.test.ts > dataset integrity > contains 15 recipes with unique ids 3ms
+ ✓ src/lib/__tests__/dataset.test.ts > dataset integrity > every recipe ingredient exists in the catalogue 2ms
+ ✓ src/lib/__tests__/dataset.test.ts > dataset integrity > every quantity and pack size is positive 8ms
+ ✓ src/lib/__tests__/dataset.test.ts > dataset integrity > includes intentionally incomplete records of each kind 0ms
+ ✓ src/lib/__tests__/dataset.test.ts > dataset integrity > every incomplete record carries an explanatory data note 0ms
+ ✓ src/lib/__tests__/dataset.test.ts > quantity formatting > formats fractions and units 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-01 high-protein recommendations > returns the 8 high-protein recipes 2ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-01 high-protein recommendations > every match has ≥ 30 g protein and the High protein label 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-01 high-protein recommendations > holds back the recipe with missing nutrition instead of matching it 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-01 high-protein recommendations > ranks matches by descending score 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-02 vegetarian recommendations > returns the 7 vegetarian recipes 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-02 vegetarian recommendations > no match contains a non-vegetarian or unconfirmed ingredient 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-02 vegetarian recommendations > holds back the risotto because the hard cheese is unconfirmed 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-03 gluten-free filtering > returns only recipes with complete allergen data and no gluten 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-03 gluten-free filtering > excludes "may contain gluten" oats and gluten-containing recipes 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-03 gluten-free filtering > labels matches cautiously and never claims "safe" 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-04 gluten-free uncertainty > holds back recipes with missing allergen data and names the ingredient 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-04 gluten-free uncertainty > never lists held-back recipes among matches 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-05 low budget > returns exactly the oats and turkey chilli 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-05 low budget > every match costs ≤ €2.00 per serving 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-05 low budget > excludes the omelette and tuna salad by budget 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-06 higher budget and partial prices > €3.00 gives 7 matches, €8.00 gives all 8 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-06 higher budget and partial prices > labels the traybake as price-incomplete 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-07 multiple constraints > returns exactly the oats and the omelette, both quick 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-08 serving calculation > scales every quantity by the number of servings 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-08 serving calculation > recipe cost equals servings × per-serving cost 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-08 serving calculation > is consistent for every recipe and 1–6 servings 3ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-08 serving calculation > rejects invalid serving numbers 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-09 pack rounding > buys whole packs 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-09 pack rounding > shelf cost exceeds recipe cost when packs are only partly used 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-10 shopping-list totals > matches the hand-calculated totals 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-10 shopping-list totals > totals equal the sum of item lines 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-11 collecting items > toggles collected state and progress 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-11 collecting items > reports completion when every item is collected 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-12 missing nutrition > prawn fried rice is flagged, unlabelled and held back 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-12 missing nutrition > simulated salmon nutrition gap moves salmon to held back 1ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-13 missing allergen information > withdraws gluten-free matches that depend on spinach 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-13 missing allergen information > reports spinach as missing information, not as allergen-free 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-14 no-match situation > returns no matches 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-14 no-match situation > offers suggestions with correct result counts 0ms
+ ✓ src/lib/__tests__/test-cases.test.ts > TC-14 no-match situation > applying each suggestion produces the promised number of matches 1ms
+
+ Test Files  3 passed (3)
+      Tests  43 passed (43)
+   Start at  16:17:39
+   Duration  344ms (transform 70%, import 19%, tests 9%, worker 3%)
+

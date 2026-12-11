@@ -1,0 +1,18 @@
+
+> platewise@1.0.0 check:ui
+> node scripts/ui-check.mjs http://localhost:4173/ evidence/screenshots
+
+PASS  TC-15a  List tab shows empty state before a recipe is chosen
+PASS  E2E-1  Preferences CTA shows live match count  (Show 7 recipes)
+PASS  E2E-2  Recipes screen lists matches for chosen preferences  (7 recipes for you)
+PASS  E2E-3  Held-back section visible for vegetarian (risotto, unconfirmed cheese)
+PASS  E2E-4  Changing servings to 3 rescales ingredients (9 eggs)
+PASS  TC-11  Ticking an item updates progress 0 → 1 → 0  (0 of 5 collected / 1 of 5 collected / 0 of 5 collected)
+PASS  E2E-5  Recipe cost for 3 omelettes shown as €6.54  (€6.54)
+PASS  TC-15b  Hiding held-back recipes removes the section
+PASS  E2E-6  No-match state offers a budget suggestion
+PASS  E2E-7  Applying the suggestion returns 1 recipe
+PASS  E2E-8  Desktop uses top navigation (bottom bar hidden)
+PASS  E2E-9  No console or page errors during the run
+
+12 passed, 0 failed
