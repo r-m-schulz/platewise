@@ -111,6 +111,17 @@ The logic in `src/lib` has no React dependency, so it is tested in isolation.
 Ingredients are separate records referenced by id, which keeps later features
 (such as substitutions, intentionally **not** in V1) possible without a data rewrite.
 
+## Live demo (GitHub Pages)
+
+https://r-m-schulz.github.io/platewise/
+
+The workflow in [`.github/workflows/deploy-pages.yml`](.github/workflows/deploy-pages.yml)
+runs the unit tests, builds the app and publishes `dist/` on every push to
+`main`. It can also be run manually from the **Actions** tab. One-time setup in
+the repository: **Settings → Pages → Build and deployment → Source: GitHub
+Actions**. Asset paths are relative (`base: './'`) and routing uses hashes, so
+the app works under the `/platewise/` subpath without extra configuration.
+
 ## Deploying to Vercel
 
 The app is a static Vite build with hash-based routing, so no server or
