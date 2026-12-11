@@ -135,7 +135,7 @@ E2E-11 (clearing saved settings resets the list). These are developer checks,
 **not** user-testing results.
 
 Screenshots in `evidence/screenshots/` were regenerated in this round. The V1
-baseline versions remain in Git history at commit `9aeb398`.
+baseline versions remain in Git history at commit `22c722f`.
 
 ### Round 3 (11 December 2026): Data page moved into Settings
 
