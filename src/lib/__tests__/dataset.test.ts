@@ -42,3 +42,12 @@ describe('quantity formatting', () => {
     expect(formatQuantity(487, 'g')).toBe('485 g')
   })
 })
+
+/** Supporting test: every demo recipe has a hand-composed dish illustration. */
+describe('dish illustrations', () => {
+  it('covers every recipe in the dataset', async () => {
+    const { DISHES } = await import('../../components/dishes/dishes')
+    const { DEMO_DATASET } = await import('../../data')
+    expect(DEMO_DATASET.recipes.filter((r) => !DISHES[r.id]).map((r) => r.id)).toEqual([])
+  })
+})

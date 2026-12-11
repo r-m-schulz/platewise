@@ -41,7 +41,7 @@ Bolognese €2.37 · Tofu stir-fry €2.38 · Chicken bowl €2.49 · Fajita wra
 | TC-12 | Missing nutrition | (a) Prawn fried rice. (b) Simulate "Remove nutrition data for the salmon tray bake", High protein €5.00. | (a) Shows "Nutrition missing", never receives the "High protein" label, is held back for High protein. (b) Salmon moves from matches to held back; match count drops from 8 to 7. | Auto |
 | TC-13 | Missing allergen information | Simulate "Remove allergen data for baby spinach", Gluten-free €6.00 | Omelette and dal move from matches to held back (2 matches remain: salmon, traybake). The allergen summary lists baby spinach under "information missing". Missing data is never reported as allergen-free. | Auto |
 | TC-14 | No-match situation | Goal Gluten-free, €1.50, max 15 minutes | 0 matches. Suggestions offered, each with a correct result count: raise budget to €2.50 (1), remove time limit (1), try high protein (1), try vegetarian (1). Applying a suggestion produces that number of matches. | Auto |
-| TC-15 | Empty states | (a) Open the List tab before choosing a recipe. (b) Hide held-back recipes on the Data screen. | (a) An empty state explains there is no list yet and offers a button to browse recipes. (b) The held-back section disappears from the recipe screen. | Auto-UI |
+| TC-15 | Empty states | (a) Open the List tab before choosing a recipe. (b) Hide held-back recipes on the Demo Data & Testing screen (Settings → Demo Data & Testing). | (a) An empty state explains there is no list yet and offers a button to browse recipes. (b) The held-back section disappears from the recipe screen. | Auto-UI |
 
 ### 2a. Store-availability cases (added 11 December 2026, before execution)
 
@@ -136,6 +136,25 @@ E2E-11 (clearing saved settings resets the list). These are developer checks,
 
 Screenshots in `evidence/screenshots/` were regenerated in this round. The V1
 baseline versions remain in Git history at commit `9aeb398`.
+
+### Round 3 (11 December 2026): Data page moved into Settings
+
+The Data tab was removed from the main navigation and the same page now opens
+from Settings → Demo Data & Testing (development log, section 6). No test case
+was re-specified except the route to the switch in TC-15 (b). The unit suite
+(64 tests, including one new supporting dataset check that every recipe has a
+dish illustration) and the browser check were re-run. The browser check gained
+four supporting developer checks:
+
+| ID | Check | Result |
+|---|---|---|
+| E2E-12 | The bottom navigation shows exactly Plan, Store, Recipes, List (no Data tab) | Pass |
+| E2E-13 | Header gear → Settings → "Demo Data & Testing" opens the page, operated with the keyboard (focus + Enter) | Pass |
+| E2E-14 | A data-gap simulation still works from the relocated page ("Mark feta’s vegetarian status as unknown" changed the match count from 7 to 6) | Pass |
+| E2E-15 | Data-quality warnings are still shown to users on the recipe page ("Unverified information in this recipe") and on the shopping list ("Allergen info missing") | Pass |
+
+The browser check recorded 22 of 22 passes with no console errors, on three
+consecutive runs. These are developer checks, **not** user-testing results.
 
 ## 4. Manual checks not yet performed
 

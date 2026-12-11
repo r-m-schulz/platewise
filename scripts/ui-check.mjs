@@ -1,5 +1,6 @@
 /**
- * Scripted browser check (Auto-UI tests TC-11, TC-15 and TC-21, plus an end-to-end flow).
+ * Scripted browser check (Auto-UI tests TC-11, TC-15 and TC-21, plus an end-to-end flow,
+ * including access to Demo Data & Testing through Settings).
  * Each viewport opens a fresh browser context, so no saved settings carry over between them.
  *
  * Usage:
@@ -104,13 +105,39 @@ const shot = async (p, name, fullPage = false) => {
   await shot(p, 'mobile-04-list')
   await shot(p, 'mobile-04-list-full', true)
 
-  // Data screen — TC-15b and simulation
-  await p.goto(`${BASE}#data`)
+  // Demo Data & Testing — reached through Settings, not the main navigation
+  const nav = p.locator('nav.fixed')
+  const navLabels = (await nav.getByRole('button').allTextContents()).map((t) => t.replace(/\d+/g, '').trim())
+  check('E2E-12', 'Bottom navigation has Plan, Store, Recipes, List and no Data tab',
+    navLabels.join(',') === 'Plan,Store,Recipes,List', navLabels.join(','))
+  await p.getByRole('button', { name: 'Settings', exact: true }).click()
+  await p.waitForURL(/#settings/)
+  await shot(p, 'mobile-12-settings')
+  // keyboard access: focus the option and press Enter
+  await p.getByTestId('settings-demo-data').focus()
+  await p.keyboard.press('Enter')
+  await p.waitForURL(/#data/)
+  const dataHeading = await visible(p.getByRole('heading', { level: 1, name: 'Demo Data & Testing' }))
+  check('E2E-13', 'Settings → "Demo Data & Testing" opens the data page (keyboard)', dataHeading)
   await shot(p, 'mobile-06-data')
-  await p.getByRole('switch', { name: /Show held-back recipes/ }).uncheck({ force: true })
+  const matchesBefore = (await p.getByText('Matches', { exact: true }).locator('..').textContent())?.trim()
+  await p.getByText('Mark feta’s vegetarian status as unknown').click()
+  const matchesAfter = (await p.getByText('Matches', { exact: true }).locator('..').textContent())?.trim()
+  check('E2E-14', 'Data-gap simulation still works from the relocated page', matchesBefore !== matchesAfter, `${matchesBefore} → ${matchesAfter}`)
+  await p.getByText('Mark feta’s vegetarian status as unknown').click()
+  await p.getByText('Show held-back recipes', { exact: true }).click()
   await p.goto(`${BASE}#recipes`)
   const hidden = (await p.getByRole('heading', { name: /Held back/ }).count()) === 0
   check('TC-15b', 'Hiding held-back recipes removes the section', hidden)
+
+  // Data-quality warnings stay visible outside the data page
+  await p.goto(`${BASE}#recipe-prawn-pea-fried-rice`)
+  const recipeWarn = await visible(p.getByText('Unverified information in this recipe'))
+  await p.goto(`${BASE}#recipe-turkey-chilli`)
+  await p.getByRole('button', { name: /Create shopping list/ }).click()
+  await p.waitForURL(/#list/)
+  const listWarn = await visible(p.getByText('Allergen info missing'))
+  check('E2E-15', 'Data-quality warnings still shown on recipe detail and shopping list', recipeWarn && listWarn)
 
   // No-match state
   await p.goto(`${BASE}#plan`)

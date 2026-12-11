@@ -12,6 +12,7 @@ export type Route =
   | { name: 'recipe'; id: string }
   | { name: 'list' }
   | { name: 'data' }
+  | { name: 'settings' }
 
 export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#\/?/, '')
@@ -28,6 +29,8 @@ export function parseHash(hash: string): Route {
       return { name: 'list' }
     case 'data':
       return { name: 'data' }
+    case 'settings':
+      return { name: 'settings' }
     default:
       return { name: 'plan' }
   }

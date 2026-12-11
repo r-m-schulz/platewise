@@ -1,0 +1,24 @@
+PASS  TC-15a  List tab shows empty state before a recipe is chosen
+PASS  E2E-1  Preferences CTA shows live match count  (Show 7 recipes)
+PASS  E2E-2  Recipes screen lists matches for chosen preferences  (7 recipes for you)
+PASS  E2E-3  Held-back section visible for vegetarian (risotto, unconfirmed cheese)
+PASS  E2E-4  Changing servings to 3 rescales ingredients (9 eggs)
+PASS  TC-11  Ticking an item updates progress 0 → 1 → 0  (0 of 5 collected / 1 of 5 collected / 0 of 5 collected)
+PASS  E2E-5  Recipe cost for 3 omelettes shown as €6.54  (€6.54)
+PASS  E2E-12  Bottom navigation has Plan, Store, Recipes, List and no Data tab  (Plan,Store,Recipes,List)
+PASS  E2E-13  Settings → "Demo Data & Testing" opens the data page (keyboard)
+PASS  E2E-14  Data-gap simulation still works from the relocated page  (Matches7 → Matches76)
+PASS  TC-15b  Hiding held-back recipes removes the section
+PASS  E2E-15  Data-quality warnings still shown on recipe detail and shopping list
+PASS  E2E-6  No-match state offers a budget suggestion
+PASS  E2E-7  Applying the suggestion returns 1 recipe
+PASS  TC-21a  Store screen labels map and stock as simulated; selecting Tidewell updates the CTA
+PASS  TC-21b  Recipe cards show availability at the selected store  (Tidewell Express)
+PASS  TC-21c  Recipe detail shows a store panel and marks peppers "Check in store"
+PASS  TC-21d  List names Tidewell, lists peppers under "Before you go", keeps them out of the till total  (At Tidewell Express · simulated)
+PASS  E2E-10  Store, list and ticks survive a page reload (saved locally)
+PASS  E2E-11  Clearing saved settings resets the list
+PASS  E2E-8  Desktop uses top navigation (bottom bar hidden)
+PASS  E2E-9  No console or page errors during the run
+
+22 passed, 0 failed

@@ -114,3 +114,29 @@ ingredient substitutions, no backend and no AI at runtime.
 - Store data is a generated sample, not a realistic range. Every ingredient has a product, apart from the deliberate gaps.
 - The list follows the currently selected store. Switching stores re-prices the existing list and keeps the ticks.
 - Only Chromium was tested. Safari behaviour with storage blocked (private browsing) was not tested (C, M-07).
+
+## 6. Pre-user-testing design refinements (round 3, 11 December 2026)
+
+These changes were requested by the developer before any user testing. They are
+**not** changes caused by user feedback; no user testing has taken place.
+
+### Decisions
+
+| # | Decision | Why |
+|---|---|---|
+| R3-D1 | **Recipe illustrations redrawn as recognisable dishes.** Each of the 15 recipes now has its own composed SVG drawing (vessel, main component, sides and garnish: e.g. salmon fillet with potatoes, lemon and green beans), replacing the generic abstract layers. The old generic art remains as a fallback for any recipe without a drawing. | The developer judged that the generic art did not read as the named dish. Still no photography and no licensed images. |
+| R3-D2 | **Data tab moved out of the main navigation** into Settings (gear icon in the header) → *Advanced* → *Demo Data & Testing*. The page content is unchanged apart from the title and a back link to Settings. The mobile "Demo data" header badge was kept and still opens the page. | The data page is evidence and testing tooling for the prototype, not an everyday shopping task. The data-quality warnings shown on recipes and the shopping list are deliberately unchanged and stay visible to users. |
+
+### Issues encountered and changes made (round 3)
+
+| # | Issue (what actually happened) | Change |
+|---|---|---|
+| R3-1 | **Developer visual review of the new drawings** found several that did not read as food: chicken slices looked like sausages, wraps looked like baguettes, noodles covered only half the bowl, the omelette plate looked empty, and the peanut-butter drizzle on the oats looked like a worm and then like insect legs. | Each was redrawn (fanned chicken slices, cut wrap halves showing the filling, noodles spread across the bowl, a fuller omelette plate, a peanut-butter dollop) and re-checked on a contact sheet of all 15 dishes. |
+| R3-2 | After the Data page gained a back link, the scripted browser check timed out on TC-15 (b): it force-clicked the hidden switch input, which now sat under the fixed bottom navigation. This was a test-script problem, not an app fault; the switch worked when clicked normally. | The script now clicks the visible switch label, as a user would. |
+
+### Verification performed (round 3)
+
+- `npm test`: 64 tests pass (63 from earlier rounds plus 1 supporting check that every recipe has a drawing).
+- `npm run build` (typecheck plus production build): succeeds. `npm run lint`: no warnings.
+- `scripts/ui-check.mjs`: 22 of 22 browser checks pass at 390 × 844 and 1280 × 860, with no console errors (supporting checks E2E-12 … E2E-15 in the test matrix).
+- The developer viewed the Settings, Demo Data & Testing and desktop header screenshots. This is a developer visual review, **not** user testing.

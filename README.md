@@ -26,7 +26,7 @@ list scaled to your servings.
 | **Recipes** | Ranked matches with cost at your store, availability ("All 5 ingredients in stock", "9 of 10 in stock, 1 to check"), time, protein and kcal, plus labels such as "Within your budget" and "Quick to prepare". A *Held back* section lists recipes whose fit can't be confirmed because data is missing. When nothing matches, the app suggests changes and says how many recipes each would bring back. |
 | **Recipe** | Estimates tagged *Estimate / Partial / Missing*, "Why it's recommended" with a score breakdown, a store panel with a comparison against the other store, scaled ingredients each marked *In stock / Check in store / Unavailable*, allergen summary and method. |
 | **List** | The store's demo products, grouped by shop area, with packs to buy, prices and availability. A **Before you go** panel lists items to check and items unavailable at the store. Tick-off checkboxes and progress. Separate costs: **At the till** (whole packs of items confirmed in stock), items to check, and **Recipe cost** (servings × cost per serving). |
-| **Data** | What the dataset contains, how the rules work, and switches that **simulate missing data** so you can watch recommendations change, store data facts, and a button to clear saved settings. |
+| **Demo Data & Testing** (Settings, via the gear icon) | What the dataset contains, how the rules work, and switches that **simulate missing data** so you can watch recommendations change, store data facts, and a button to clear saved settings. |
 
 ## How recommendations work (no AI at runtime)
 
@@ -102,7 +102,7 @@ src/
     types.ts       domain types
     __tests__/     Vitest suites (TC-01 … TC-14, dataset integrity)
   components/      UI building blocks, generated plate illustration
-  screens/         Plan, Recipes, Recipe, List, Data
+  screens/         Plan, Store, Recipes, Recipe, List, Settings, Demo Data & Testing
 evidence/          academic evidence (see evidence/README.md)
 scripts/           browser check
 ```

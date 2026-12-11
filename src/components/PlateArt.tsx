@@ -1,9 +1,14 @@
 import { memo } from 'react'
 import type { ArtLayer, Recipe } from '../lib/types'
+import { clipFor, DISHES } from './dishes/dishes'
+import { VesselBack } from './dishes/vessels'
+import { Defs } from './dishes/food'
+import { makeIds, seeded as seededDish } from './dishes/geometry'
 
 /**
- * Generated top-down plate illustration — the reliable fallback used when a
- * recipe has no photo. Deterministic: the same recipe always draws the same plate.
+ * Generated top-down dish illustration — used when a recipe has no photo.
+ * Recipes with a hand-composed dish (components/dishes) get that; any other
+ * recipe falls back to the generic layered plate below. Deterministic.
  */
 
 function seeded(seedText: string) {
@@ -160,6 +165,8 @@ function Layer({ layer, rand, grainSector, index }: { layer: ArtLayer; rand: Ran
 }
 
 export const PlateArt = memo(function PlateArt({ recipe, className }: { recipe: Recipe; className?: string }) {
+  const dish = DISHES[recipe.id]
+  if (dish) return <DishSvg recipe={recipe} className={className} />
   const rand = seeded(recipe.id)
   const start = rand() * Math.PI * 2
   const grainSector: [number, number] = [start, start + Math.PI * 1.15]
@@ -193,3 +200,37 @@ export const PlateArt = memo(function PlateArt({ recipe, className }: { recipe: 
     </svg>
   )
 })
+
+function Backdrop({ tint, napkin, tilt }: { tint: string; napkin: boolean; tilt: number }) {
+  return (
+    <g>
+      <rect width="400" height="300" fill={tint} />
+      <g opacity="0.35" stroke={shade(tint, -0.06)} strokeWidth="1">
+        {Array.from({ length: 30 }, (_, i) => <line key={i} x1={0} y1={i * 10 + 2} x2={400} y2={i * 10 + 2} />)}
+      </g>
+      {napkin && (
+        <g transform={`rotate(${tilt} 330 70)`}>
+          <rect x="292" y="12" width="96" height="120" rx="6" fill="#fffdf8" opacity="0.7" />
+          <path d="M340 26 v26 M333 26 v14 a7 7 0 0 0 14 0 v-14 M340 52 v62" stroke="#1f3d2c" strokeOpacity="0.55"
+            strokeWidth="3.2" strokeLinecap="round" fill="none" />
+        </g>
+      )}
+    </g>
+  )
+}
+
+function DishSvg({ recipe, className }: { recipe: Recipe; className?: string }) {
+  const dish = DISHES[recipe.id]
+  const rand = seededDish(recipe.id)
+  const ids = makeIds(`dish-${recipe.id}`)
+  const tilt = (rand() - 0.5) * 30
+  return (
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" className={className} role="img"
+      aria-label={`Illustration of ${recipe.title}`}>
+      <Defs ids={ids} />
+      <Backdrop tint={recipe.art.tint} napkin={dish.napkin !== false} tilt={tilt} />
+      <VesselBack vessel={dish.vessel} ids={ids} />
+      <g clipPath={clipFor(dish.vessel, ids)}>{dish.draw(rand, ids)}</g>
+    </svg>
+  )
+}

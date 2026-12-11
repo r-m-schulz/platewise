@@ -1,4 +1,4 @@
-import { ArrowRight, FlaskConical, Info, RotateCcw, ShieldAlert, ShoppingBasket } from 'lucide-react'
+import { ArrowLeft, ArrowRight, FlaskConical, Info, RotateCcw, ShieldAlert, ShoppingBasket } from 'lucide-react'
 import { DEMO_DATASET } from '../data'
 import { Notice, SecondaryButton, SectionTitle, Switch } from '../components/ui'
 import { GOAL_LABELS, RULES, WEIGHTS, recommend } from '../lib/recommend'
@@ -14,6 +14,7 @@ export function DataScreen({
   onShowHeldBack,
   canSave,
   onClearSaved,
+  onBack,
 }: {
   dataset: Dataset
   prefs: Preferences
@@ -23,6 +24,7 @@ export function DataScreen({
   onShowHeldBack: (v: boolean) => void
   canSave: boolean
   onClearSaved: () => void
+  onBack: () => void
 }) {
   const stores = Object.values(dataset.stores)
   const ingredientList = Object.values(dataset.ingredients)
@@ -39,7 +41,10 @@ export function DataScreen({
 
   return (
     <div className="mx-auto max-w-2xl px-5 pt-6">
-      <h1 className="font-display text-[30px] leading-tight text-forest">About the data</h1>
+      <button type="button" onClick={onBack} className="-ml-1 inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-forest">
+        <ArrowLeft size={17} /> Settings
+      </button>
+      <h1 className="mt-1 font-display text-[30px] leading-tight text-forest">Demo Data & Testing</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-muted">
         Personalised suggestions are only as good as the product data behind them. Here you can see what this prototype
         knows, what it doesn’t, and how it reacts when information is missing.

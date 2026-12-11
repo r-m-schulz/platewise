@@ -5,7 +5,7 @@ import { parseHash, routeToHash } from '../router'
 describe('hash router', () => {
   it('round-trips every route through plain hashes', () => {
     for (const r of [
-      { name: 'plan' }, { name: 'store' }, { name: 'recipes' }, { name: 'list' }, { name: 'data' },
+      { name: 'plan' }, { name: 'store' }, { name: 'recipes' }, { name: 'list' }, { name: 'data' }, { name: 'settings' },
       { name: 'recipe', id: 'turkey-chilli' },
     ] as const) {
       const hash = routeToHash(r)

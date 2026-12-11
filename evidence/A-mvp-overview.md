@@ -60,7 +60,8 @@ It is **not** a product of, or affiliated with, any retailer.
 - Cupboard staples (oil, spices, stock, soy sauce, butter) are listed but excluded from the till total by default, with a switch to include them.
 - Checkboxes, progress bar, "Clear ticks", unpriced and allergen-missing flags.
 
-**Data (reliability and transparency)**
+**Demo Data & Testing (reliability and transparency)**
+- Opened from **Settings** (gear icon in the header) → *Advanced* → *Demo Data & Testing*. It is not a main tab, so the everyday navigation stays Plan, Store, Recipes, List. The data-quality warnings on recipe cards, recipe pages and the shopping list stay where they were.
 - Dataset identity, counts and known gaps.
 - Plain-language description of the rules.
 - **Simulate a data gap**: five switches remove one piece of information each (spinach allergens, salmon nutrition, salmon price, feta vegetarian status, Fernlea's stock record for eggs). They show the before/after effect on match and held-back counts.
@@ -100,7 +101,7 @@ No runtime AI or LLM is used. No API keys, accounts, analytics or external servi
 
 - **Demonstration data only.** Prices, pack sizes and nutrition values were estimated by the developer for this prototype. They have not been checked against any retailer or product label. Not suitable for real dietary decisions.
 - **Simplified allergen model.** Only the allergens relevant to the 15 recipes are tracked, and cross-contamination is modelled only where a "may contain" statement was entered.
-- **No food photography.** Each recipe shows a generated illustration. The data model supports a photo URL (`image`) with the illustration as fallback, but no licensed photos were added.
+- **No food photography.** Each recipe shows a hand-composed drawing of the dish (SVG, drawn in code). The data model supports a photo URL (`image`) with the illustration as fallback, but no licensed photos were added.
 - **One recipe per shopping list.** Lists for several recipes, and merging ingredients across recipes, are not implemented.
 - **Simulated stores.** Both stores and all store data are invented. Catalogues are generated from the ingredient list with deliberate differences, so they are not a realistic product range.
 - **Browser-only saving.** Preferences, store, list and ticks are saved in this browser's `localStorage`; simulations are not saved. Clearing site data removes everything. There is no account or sync.

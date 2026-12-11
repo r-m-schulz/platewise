@@ -13,7 +13,7 @@ This guide is a template. **No sessions have been run and no responses exist yet
 
 - Device: participant's own smartphone if possible, otherwise a phone you provide.
 - Open the deployed link, or run `npm run dev -- --host` and use the network URL on the same Wi-Fi.
-- Before each participant, open **Data → Clear saved settings** (a reload alone no longer resets anything, because settings are saved in the browser). This gives every participant the same defaults and removes the previous participant's choices from the device.
+- Before each participant, open **Settings (gear icon) → Demo Data & Testing → Clear saved settings** (a reload alone no longer resets anything, because settings are saved in the browser). This gives every participant the same defaults and removes the previous participant's choices from the device.
 - Duration: about 20 minutes. Think-aloud encouraged.
 - Do not help unless the participant is stuck for more than about two minutes. Note when you do.
 

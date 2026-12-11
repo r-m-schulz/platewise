@@ -1,4 +1,4 @@
-import { Database, ListChecks, SlidersHorizontal, Store, UtensilsCrossed } from 'lucide-react'
+import { ListChecks, Settings, SlidersHorizontal, Store, UtensilsCrossed } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { DEMO_DATASET } from './data'
 import { Wordmark } from './components/Wordmark'
@@ -15,14 +15,15 @@ import { DiscoverScreen } from './screens/DiscoverScreen'
 import { ListScreen } from './screens/ListScreen'
 import { PreferencesScreen } from './screens/PreferencesScreen'
 import { RecipeScreen } from './screens/RecipeScreen'
+import { SettingsScreen } from './screens/SettingsScreen'
 import { StoreScreen } from './screens/StoreScreen'
 
+// Demo Data & Testing is reached from Settings (header), not from the main navigation.
 const TABS: Array<{ route: Route['name']; label: string; icon: typeof SlidersHorizontal }> = [
   { route: 'plan', label: 'Plan', icon: SlidersHorizontal },
   { route: 'store', label: 'Store', icon: Store },
   { route: 'recipes', label: 'Recipes', icon: UtensilsCrossed },
   { route: 'list', label: 'List', icon: ListChecks },
-  { route: 'data', label: 'Data', icon: Database },
 ]
 
 export default function App() {
@@ -126,8 +127,12 @@ export default function App() {
       screen = (
         <DataScreen dataset={dataset} prefs={prefs} gaps={gaps} onGaps={setGaps}
           showHeldBack={showHeldBack} onShowHeldBack={setShowHeldBack}
-          canSave={storage !== null} onClearSaved={clearSaved} />
+          canSave={storage !== null} onClearSaved={clearSaved}
+          onBack={() => navigate({ name: 'settings' })} />
       )
+      break
+    case 'settings':
+      screen = <SettingsScreen onOpenDemoData={() => navigate({ name: 'data' })} />
       break
   }
 
@@ -148,10 +153,18 @@ export default function App() {
               </button>
             ))}
           </nav>
-          <button type="button" onClick={() => navigate({ name: 'data' })}
-            className="rounded-full bg-tangerine-50 px-3 py-1.5 text-[12px] font-semibold text-tangerine-700 ring-1 ring-tangerine/25 md:hidden">
-            Demo data
-          </button>
+          <div className="flex items-center gap-2 md:ml-2">
+            <button type="button" onClick={() => navigate({ name: 'data' })}
+              className="rounded-full bg-tangerine-50 px-3 py-1.5 text-[12px] font-semibold text-tangerine-700 ring-1 ring-tangerine/25 md:hidden">
+              Demo data
+            </button>
+            <button type="button" onClick={() => navigate({ name: 'settings' })} aria-label="Settings"
+              aria-current={route.name === 'settings' || route.name === 'data' ? 'page' : undefined}
+              className={cx('grid size-10 place-items-center rounded-full transition',
+                route.name === 'settings' || route.name === 'data' ? 'bg-sage-100 text-forest' : 'text-muted hover:text-forest')}>
+              <Settings size={19} />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -161,7 +174,7 @@ export default function App() {
 
       <nav aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-5">
+        <div className="mx-auto grid max-w-md grid-cols-4">
           {TABS.map((t) => {
             const active = activeTab === t.route
             const Icon = t.icon
