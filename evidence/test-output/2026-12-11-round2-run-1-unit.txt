@@ -1,0 +1,9 @@
+
+ RUN  v5.1.2 /home/user/platewise
+
+
+ Test Files  4 passed (4)
+      Tests  61 passed (61)
+   Start at  16:52:12
+   Duration  442ms (transform 57%, import 28%, tests 12%, worker 3%)
+

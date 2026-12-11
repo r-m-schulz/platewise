@@ -1,9 +1,10 @@
-import { ArrowLeft, Info, ListPlus, ShieldAlert } from 'lucide-react'
+import { ArrowLeft, ArrowRightLeft, Info, ListPlus, ShieldAlert, ShoppingBasket } from 'lucide-react'
 import { RecipeImage } from '../components/RecipeImage'
-import { Confidence, LabelChip, Notice, PrimaryButton, SectionTitle, Stepper } from '../components/ui'
+import { AvailabilityLine, Confidence, LabelChip, Notice, PrimaryButton, SectionTitle, Stepper, StockChip } from '../components/ui'
+import { packFor } from '../lib/availability'
 import { cx } from '../lib/cx'
 import { ALLERGEN_LABELS, formatCents, formatQuantity } from '../lib/format'
-import { GOAL_LABELS, allergenSummary, evaluateRecipe } from '../lib/recommend'
+import { GOAL_LABELS, allergenSummary, evaluateRecipe, formatList, type Evaluation } from '../lib/recommend'
 import type { Dataset, Preferences } from '../lib/types'
 
 export function RecipeScreen({
@@ -13,6 +14,7 @@ export function RecipeScreen({
   onServings,
   onBack,
   onCreateList,
+  onSwitchStore,
   listRecipeId,
 }: {
   id: string
@@ -21,6 +23,7 @@ export function RecipeScreen({
   onServings: (n: number) => void
   onBack: () => void
   onCreateList: (recipeId: string, servings: number) => void
+  onSwitchStore: (storeId: string) => void
   listRecipeId: string | null
 }) {
   const recipe = dataset.recipes.find((r) => r.id === id)
@@ -39,6 +42,11 @@ export function RecipeScreen({
   const n = recipe.nutrition
   const goalName = GOAL_LABELS[prefs.goal].toLowerCase()
   const servings = prefs.servings
+  const store = prefs.storeId ? (dataset.stores[prefs.storeId] ?? null) : null
+  const stockById = new Map(ev.availability?.items.map((i) => [i.ingredientId, i]) ?? [])
+  const others = Object.values(dataset.stores)
+    .filter((s) => s.id !== prefs.storeId)
+    .map((s) => evaluateRecipe(recipe, { ...prefs, storeId: s.id }, dataset))
 
   const stats = [
     { label: 'Time', value: `${recipe.prepMinutes} min`, note: recipe.timeNote, conf: null },
@@ -89,6 +97,10 @@ export function RecipeScreen({
       <div className="space-y-8 px-5 pt-7 md:px-0 md:pt-0">
         <FitPanel ev={ev} goalName={goalName} budget={prefs.maxBudget} maxPrep={prefs.maxPrep} />
 
+        {ev.availability && (
+          <StorePanel ev={ev} others={others} onSwitchStore={onSwitchStore} />
+        )}
+
         {ev.warnings.length > 0 && (
           <Notice title="Unverified information in this recipe">
             <ul className="list-disc space-y-1 pl-4">
@@ -110,17 +122,25 @@ export function RecipeScreen({
           <ul className="divide-y divide-line rounded-2xl border border-line bg-paper">
             {recipe.ingredients.map((ri) => {
               const ing = dataset.ingredients[ri.ingredientId]
+              const stock = stockById.get(ri.ingredientId)
+              const priced = packFor(ing, store)
               return (
-                <li key={ri.ingredientId} className="flex items-baseline justify-between gap-4 px-4 py-3">
+                <li key={ri.ingredientId} className="flex items-start justify-between gap-4 px-4 py-3" data-testid={`ingredient-${ri.ingredientId}`}>
                   <span className="min-w-0">
                     <span className="text-[15px] text-ink">{ing.name}</span>
                     {ri.note && <span className="text-[13px] text-muted">, {ri.note}</span>}
+                    {stock && (
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <StockChip status={stock.status} compact />
+                        <span className="text-[12px] text-muted">{stock.status === 'available' && stock.product?.name ? stock.product.name : stock.reason}</span>
+                      </span>
+                    )}
                     {ing.allergens === null && (
                       <span className="mt-0.5 flex items-center gap-1 text-[12px] text-ochre">
                         <ShieldAlert size={12} /> Allergen info missing
                       </span>
                     )}
-                    {ing.pack.price === null && <span className="mt-0.5 block text-[12px] text-ochre">No price in demo data</span>}
+                    {priced.pack.price === null && <span className="mt-0.5 block text-[12px] text-ochre">No price in demo data</span>}
                   </span>
                   <span className="tabular shrink-0 text-[15px] font-semibold text-forest">
                     {formatQuantity(ri.perServing * servings, ing.unit, ing.pieceName)}
@@ -206,9 +226,12 @@ function FitPanel({
   maxPrep: number | null
 }) {
   if (ev.status === 'held-back') {
+    const title = ev.goal.status === 'unknown'
+      ? `Unverified: not recommended as ${goalName}`
+      : 'Held back: stock not confirmed at your store'
     return (
-      <Notice title={`Unverified: not recommended as ${goalName}`} icon={<ShieldAlert size={18} />}>
-        <p>{ev.goal.reason}</p>
+      <Notice title={title} icon={<ShieldAlert size={18} />}>
+        {ev.heldBackReasons.map((r) => <p key={r}>{r}</p>)}
         <p className="mt-1">It stays out of your matches until the missing information is available.</p>
       </Notice>
     )
@@ -220,6 +243,10 @@ function FitPanel({
       reasons.push(`Costs about ${formatCents(ev.cost.perServingCents)} per serving, above your ${formatCents(Math.round(budget * 100))} budget.`)
     }
     if (ev.excludedBy.includes('time')) reasons.push(`Takes ${ev.recipe.prepMinutes} min, longer than your ${maxPrep} min limit.`)
+    if (ev.excludedBy.includes('store') && ev.availability) {
+      const names = ev.availability.items.filter((i) => i.status === 'unavailable').map((i) => i.ingredientName.toLowerCase())
+      reasons.push(`Not fully in stock at ${ev.availability.storeName}: ${formatList(names)} unavailable.`)
+    }
     return (
       <Notice tone="info" title="Outside your current preferences" icon={<Info size={18} />}>
         <ul className="list-disc space-y-1 pl-4">{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -247,7 +274,7 @@ function FitPanel({
                 <span className="text-muted">{p.points} / {p.max}</span>
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sage-100">
-                <div className={cx('h-full rounded-full', p.id === 'data' && p.points < p.max ? 'bg-ochre' : 'bg-forest')}
+                <div className={cx('h-full rounded-full', (p.id === 'data' || p.id === 'store') && p.points < p.max ? 'bg-ochre' : 'bg-forest')}
                   style={{ width: `${(p.points / p.max) * 100}%` }} />
               </div>
               <p className="mt-1 text-[12px] text-faint">{p.explanation}</p>
@@ -258,6 +285,59 @@ function FitPanel({
           Fixed, documented rules. No AI model is used to rank recipes in this version.
         </p>
       </details>
+    </section>
+  )
+}
+
+function StorePanel({
+  ev,
+  others,
+  onSwitchStore,
+}: {
+  ev: Evaluation
+  others: Evaluation[]
+  onSwitchStore: (storeId: string) => void
+}) {
+  const a = ev.availability!
+  const unavailable = a.items.filter((i) => i.status === 'unavailable')
+  const unknown = a.items.filter((i) => i.status === 'unknown')
+  return (
+    <section aria-labelledby="store-title" className="rounded-2xl border border-line bg-paper p-4" data-testid="store-panel">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-sage-100 text-forest">
+          <ShoppingBasket size={19} />
+        </span>
+        <div className="min-w-0">
+          <h2 id="store-title" className="font-display text-[19px] leading-tight text-forest">At {a.storeName}</h2>
+          <AvailabilityLine a={a} className="mt-1" />
+        </div>
+      </div>
+      <dl className="tabular mt-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-sage-50 py-2"><dt className="text-[11px] text-muted">In stock</dt><dd className="text-[17px] font-semibold text-forest">{a.available}</dd></div>
+        <div className="rounded-xl bg-ochre-50 py-2"><dt className="text-[11px] text-muted">Check in store</dt><dd className="text-[17px] font-semibold text-ochre">{a.unknown}</dd></div>
+        <div className="rounded-xl bg-berry-50 py-2"><dt className="text-[11px] text-muted">Unavailable</dt><dd className="text-[17px] font-semibold text-berry">{a.unavailable}</dd></div>
+      </dl>
+      {(unavailable.length > 0 || unknown.length > 0) && (
+        <ul className="mt-3 space-y-1 text-[13px] leading-snug">
+          {unavailable.map((i) => <li key={i.ingredientId} className="text-berry"><strong>{i.ingredientName}:</strong> {i.reason}</li>)}
+          {unknown.map((i) => <li key={i.ingredientId} className="text-ochre"><strong>{i.ingredientName}:</strong> {i.reason}</li>)}
+        </ul>
+      )}
+      {others.map((o) => o.availability && (
+        <div key={o.availability.storeId} className="mt-3 flex items-center justify-between gap-3 border-t border-line pt-3">
+          <div className="min-w-0 text-[13px]">
+            <p className="font-semibold text-ink">{o.availability.storeName}</p>
+            <p className="tabular text-muted">
+              {o.availability.available} of {o.availability.total} in stock · {formatCents(o.cost.perServingCents)}{o.cost.complete ? '' : '+'} / serving
+            </p>
+          </div>
+          <button type="button" onClick={() => onSwitchStore(o.availability!.storeId)}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line-strong px-3.5 text-[13px] font-semibold text-forest transition hover:border-forest">
+            <ArrowRightLeft size={14} /> Switch
+          </button>
+        </div>
+      ))}
+      <p className="mt-3 text-[12px] text-faint">Simulated stock and prices for a fictional store. Check in store.</p>
     </section>
   )
 }

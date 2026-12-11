@@ -1,9 +1,10 @@
-import { Database, ListChecks, SlidersHorizontal, UtensilsCrossed } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Database, ListChecks, SlidersHorizontal, Store, UtensilsCrossed } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { DEMO_DATASET } from './data'
 import { Wordmark } from './components/Wordmark'
 import { cx } from './lib/cx'
 import { DEFAULT_PREFS } from './lib/defaults'
+import { browserStorage, clearState, DEFAULT_STATE, loadState, saveState } from './lib/storage'
 import { recommend } from './lib/recommend'
 import { type Route, useHashRoute } from './lib/router'
 import { applyScenarios } from './lib/scenarios'
@@ -14,9 +15,11 @@ import { DiscoverScreen } from './screens/DiscoverScreen'
 import { ListScreen } from './screens/ListScreen'
 import { PreferencesScreen } from './screens/PreferencesScreen'
 import { RecipeScreen } from './screens/RecipeScreen'
+import { StoreScreen } from './screens/StoreScreen'
 
 const TABS: Array<{ route: Route['name']; label: string; icon: typeof SlidersHorizontal }> = [
   { route: 'plan', label: 'Plan', icon: SlidersHorizontal },
+  { route: 'store', label: 'Store', icon: Store },
   { route: 'recipes', label: 'Recipes', icon: UtensilsCrossed },
   { route: 'list', label: 'List', icon: ListChecks },
   { route: 'data', label: 'Data', icon: Database },
@@ -25,13 +28,30 @@ const TABS: Array<{ route: Route['name']; label: string; icon: typeof SlidersHor
 export default function App() {
   const { route, navigate } = useHashRoute()
 
-  // All state is in memory only: V1 intentionally has no accounts or saved profiles.
-  const [prefs, setPrefs] = useState<Preferences>(DEFAULT_PREFS)
+  // Preferences, store, list and ticks are saved in this browser only (no account,
+  // no server). Data-gap simulations are deliberately not saved.
+  const [storage] = useState(browserStorage)
+  const [saved] = useState(() => loadState(storage, DEMO_DATASET))
+  const [prefs, setPrefs] = useState<Preferences>(saved.prefs)
   const [gaps, setGaps] = useState<string[]>([])
-  const [showHeldBack, setShowHeldBack] = useState(true)
-  const [listSpec, setListSpec] = useState<{ recipeId: string; servings: number } | null>(null)
-  const [collected, setCollected] = useState<Set<string>>(new Set())
-  const [includeStaples, setIncludeStaples] = useState(false)
+  const [showHeldBack, setShowHeldBack] = useState(saved.showHeldBack)
+  const [listSpec, setListSpec] = useState<{ recipeId: string; servings: number } | null>(saved.list)
+  const [collected, setCollected] = useState<Set<string>>(() => new Set(saved.collected))
+  const [includeStaples, setIncludeStaples] = useState(saved.includeStaples)
+
+  useEffect(() => {
+    saveState(storage, { prefs, list: listSpec, collected: [...collected], includeStaples, showHeldBack })
+  }, [storage, prefs, listSpec, collected, includeStaples, showHeldBack])
+
+  const clearSaved = () => {
+    clearState(storage)
+    setPrefs(DEFAULT_STATE.prefs)
+    setListSpec(DEFAULT_STATE.list)
+    setCollected(new Set())
+    setIncludeStaples(DEFAULT_STATE.includeStaples)
+    setShowHeldBack(DEFAULT_STATE.showHeldBack)
+    setGaps([])
+  }
 
   const dataset = useMemo(() => applyScenarios(DEMO_DATASET, gaps), [gaps])
   const result = useMemo(() => recommend(prefs, dataset), [prefs, dataset])
@@ -39,8 +59,8 @@ export default function App() {
   const list = useMemo(() => {
     if (!listSpec) return null
     const recipe = dataset.recipes.find((r) => r.id === listSpec.recipeId)
-    return recipe ? buildShoppingList(recipe, listSpec.servings, dataset) : null
-  }, [listSpec, dataset])
+    return recipe ? buildShoppingList(recipe, listSpec.servings, dataset, prefs.storeId) : null
+  }, [listSpec, dataset, prefs.storeId])
 
   const updatePrefs = (patch: Partial<Preferences>) => setPrefs((p) => ({ ...p, ...patch }))
 
@@ -58,8 +78,16 @@ export default function App() {
   switch (route.name) {
     case 'plan':
       screen = (
-        <PreferencesScreen prefs={prefs} onChange={updatePrefs} matchCount={result.matches.length}
-          onSubmit={() => navigate({ name: 'recipes' })} />
+        <PreferencesScreen prefs={prefs} dataset={dataset} onChange={updatePrefs} matchCount={result.matches.length}
+          onSubmit={() => navigate({ name: 'recipes' })}
+          onChangeStore={() => navigate({ name: 'store' })} />
+      )
+      break
+    case 'store':
+      screen = (
+        <StoreScreen dataset={dataset} selectedId={prefs.storeId}
+          onSelect={(storeId) => updatePrefs({ storeId })}
+          onContinue={() => navigate({ name: 'recipes' })} />
       )
       break
     case 'recipes':
@@ -68,8 +96,9 @@ export default function App() {
           onOpen={(id) => navigate({ name: 'recipe', id })}
           onEdit={() => navigate({ name: 'plan' })}
           onApply={updatePrefs}
-          onReset={() => setPrefs(DEFAULT_PREFS)}
-          onOpenData={() => navigate({ name: 'data' })} />
+          onReset={() => setPrefs({ ...DEFAULT_PREFS, storeId: prefs.storeId })}
+          onOpenData={() => navigate({ name: 'data' })}
+          onChangeStore={() => navigate({ name: 'store' })} />
       )
       break
     case 'recipe':
@@ -78,6 +107,7 @@ export default function App() {
           onServings={(servings) => updatePrefs({ servings })}
           onBack={() => (window.history.length > 1 ? window.history.back() : navigate({ name: 'recipes' }))}
           onCreateList={createList}
+          onSwitchStore={(storeId) => updatePrefs({ storeId })}
           listRecipeId={listSpec?.recipeId ?? null} />
       )
       break
@@ -88,13 +118,15 @@ export default function App() {
           onClear={() => setCollected(new Set())}
           onIncludeStaples={setIncludeStaples}
           onBrowse={() => navigate({ name: 'recipes' })}
-          onOpenRecipe={(id) => navigate({ name: 'recipe', id })} />
+          onOpenRecipe={(id) => navigate({ name: 'recipe', id })}
+          onChangeStore={() => navigate({ name: 'store' })} />
       )
       break
     case 'data':
       screen = (
         <DataScreen dataset={dataset} prefs={prefs} gaps={gaps} onGaps={setGaps}
-          showHeldBack={showHeldBack} onShowHeldBack={setShowHeldBack} />
+          showHeldBack={showHeldBack} onShowHeldBack={setShowHeldBack}
+          canSave={storage !== null} onClearSaved={clearSaved} />
       )
       break
   }
@@ -129,7 +161,7 @@ export default function App() {
 
       <nav aria-label="Main"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm md:hidden">
-        <div className="mx-auto grid max-w-md grid-cols-4">
+        <div className="mx-auto grid max-w-md grid-cols-5">
           {TABS.map((t) => {
             const active = activeTab === t.route
             const Icon = t.icon
@@ -138,7 +170,7 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className={cx('relative flex min-h-16 flex-col items-center justify-center gap-1 text-[11px] font-semibold transition',
                   active ? 'text-forest' : 'text-faint')}>
-                <span className={cx('grid h-8 w-14 place-items-center rounded-full transition', active && 'bg-sage-100')}>
+                <span className={cx('grid h-8 w-12 place-items-center rounded-full transition', active && 'bg-sage-100')}>
                   <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
                 </span>
                 {t.label}

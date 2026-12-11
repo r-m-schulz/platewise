@@ -3,10 +3,11 @@
  *
  * Design note: every field that a recommendation depends on can be
  * explicitly missing (`null`). The engine treats `null` as "unknown",
- * never as "safe" or "zero". See src/lib/evaluate.ts.
+ * never as "safe" or "zero". See src/lib/recommend.ts and src/lib/availability.ts.
  */
 
-export type DietGoal = 'high-protein' | 'vegetarian' | 'gluten-free'
+/** 'any' = no dietary filter (added in the pre-testing refinement for variety). */
+export type DietGoal = 'any' | 'high-protein' | 'vegetarian' | 'gluten-free'
 
 /** EU-style allergen identifiers used in the demo dataset (subset of the 14). */
 export type Allergen =
@@ -112,11 +113,44 @@ export interface Recipe {
   dataNote?: string
 }
 
+/**
+ * Simulated stock status recorded in a demonstration store catalogue.
+ * `unknown` = the product is listed but no availability was recorded.
+ * An ingredient with NO catalogue record at all is also treated as unknown.
+ */
+export type StockStatus = 'in-stock' | 'out-of-stock' | 'not-stocked' | 'unknown'
+
+export interface StoreProduct {
+  ingredientId: string
+  /** Product name as the (fictional) store lists it. `null` when not stocked. */
+  name: string | null
+  /** Store pack and illustrative price. `null` when the store does not sell it. */
+  pack: Pack | null
+  status: StockStatus
+}
+
+export interface Store {
+  id: string
+  name: string
+  /** Fictional own-label brand used in product names. */
+  brand: string
+  format: string
+  /** Fictional address in a fictional town. */
+  address: string
+  hours: string
+  blurb: string
+  /** Position on the schematic demo map (0–100 on each axis). */
+  map: { x: number; y: number }
+  /** Sample catalogue keyed by ingredient id. Missing key = no record. */
+  products: Record<string, StoreProduct>
+}
+
 export interface Dataset {
   id: string
   label: string
   recipes: Recipe[]
   ingredients: Record<string, Ingredient>
+  stores: Record<string, Store>
 }
 
 export interface Preferences {
@@ -126,4 +160,8 @@ export interface Preferences {
   servings: number
   /** Maximum preparation time in minutes; `null` = any. */
   maxPrep: number | null
+  /** Selected demonstration store; `null` = reference prices, no availability. */
+  storeId: string | null
+  /** Only match recipes whose every ingredient is confirmed in stock. */
+  onlyAvailable: boolean
 }

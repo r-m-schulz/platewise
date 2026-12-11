@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
  */
 export type Route =
   | { name: 'plan' }
+  | { name: 'store' }
   | { name: 'recipes' }
   | { name: 'recipe'; id: string }
   | { name: 'list' }
@@ -17,6 +18,8 @@ export function parseHash(hash: string): Route {
   if (raw.startsWith('recipe-')) return { name: 'recipe', id: decodeURIComponent(raw.slice('recipe-'.length)) }
   const parts = raw.split('/').filter(Boolean)
   switch (parts[0]) {
+    case 'store':
+      return { name: 'store' }
     case 'recipes':
       return { name: 'recipes' }
     case 'recipe':

@@ -1,4 +1,4 @@
-import { ChevronRight, CircleHelp, ShieldAlert, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, CircleHelp, ShieldAlert, ShoppingBasket, SlidersHorizontal } from 'lucide-react'
 import { RecipeCard } from '../components/RecipeCard'
 import { RecipeImage } from '../components/RecipeImage'
 import { PrimaryButton, SecondaryButton } from '../components/ui'
@@ -15,6 +15,7 @@ export function DiscoverScreen({
   onApply,
   onReset,
   onOpenData,
+  onChangeStore,
 }: {
   prefs: Preferences
   result: RecommendationResult
@@ -24,13 +25,17 @@ export function DiscoverScreen({
   onApply: (patch: Partial<Preferences>) => void
   onReset: () => void
   onOpenData: () => void
+  onChangeStore: () => void
 }) {
   const { matches, heldBack, suggestions } = result
+  const storeName = matches[0]?.availability?.storeName ?? heldBack[0]?.availability?.storeName ??
+    result.excluded[0]?.availability?.storeName ?? null
   const summary = [
-    GOAL_LABELS[prefs.goal],
+    prefs.goal === 'any' ? 'Any diet' : GOAL_LABELS[prefs.goal],
     `Up to ${formatEuro(prefs.maxBudget)}`,
     `${prefs.servings} serving${prefs.servings === 1 ? '' : 's'}`,
     prefs.maxPrep ? `${prefs.maxPrep} min or less` : 'Any time',
+    ...(prefs.onlyAvailable ? ['Fully in stock only'] : []),
   ]
 
   return (
@@ -43,6 +48,12 @@ export function DiscoverScreen({
               : `${matches.length} recipe${matches.length === 1 ? '' : 's'} for you`}
           </h1>
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Your preferences">
+            <li>
+              <button type="button" onClick={onChangeStore} data-testid="discover-store"
+                className="inline-flex items-center gap-1.5 rounded-full bg-forest px-3 py-1 text-[13px] font-semibold text-ivory">
+                <ShoppingBasket size={14} /> {storeName ?? 'No store'}
+              </button>
+            </li>
             {summary.map((s) => (
               <li key={s} className="rounded-full border border-line bg-paper px-3 py-1 text-[13px] font-medium text-ink/85">{s}</li>
             ))}
@@ -57,7 +68,7 @@ export function DiscoverScreen({
         <p className="mt-4 flex items-start gap-2 text-[13px] leading-snug text-muted">
           <CircleHelp size={15} className="mt-0.5 shrink-0" />
           <span>
-            Ranked by fixed rules: goal fit, budget, time and data completeness.{' '}
+            Ranked by fixed rules: goal fit, budget, time, stock at your store (simulated) and data completeness.{' '}
             <button type="button" onClick={onOpenData} className="font-semibold text-forest underline underline-offset-2">
               How ranking works
             </button>
@@ -87,8 +98,8 @@ export function DiscoverScreen({
                   Held back: information incomplete
                 </h2>
                 <p className="mt-1 text-[13px] leading-relaxed text-ink/75">
-                  These fit your budget and time, but the data needed to confirm “{GOAL_LABELS[prefs.goal].toLowerCase()}”
-                  is missing. Missing data is never treated as a match.
+                  These fit your budget and time, but something needed to confirm them is missing: a dietary fact
+                  or a stock record at your store. Missing information is never treated as a match.
                 </p>
               </div>
             </div>
@@ -102,7 +113,7 @@ export function DiscoverScreen({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-semibold text-ink">{ev.recipe.title}</span>
-                      <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-ochre">{ev.goal.reason}</span>
+                      <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-snug text-ochre">{ev.heldBackReasons.join(' ')}</span>
                     </span>
                     <ChevronRight size={18} className="shrink-0 text-ochre" />
                   </button>

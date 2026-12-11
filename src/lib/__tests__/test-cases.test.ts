@@ -15,6 +15,9 @@ const prefs = (p: Partial<Preferences>): Preferences => ({
   maxBudget: 5,
   servings: 2,
   maxPrep: null,
+  // TC-01 … TC-15 run in reference mode (no store); store cases are TC-16 onwards.
+  storeId: null,
+  onlyAvailable: false,
   ...p,
 })
 const ids = (xs: { recipe: { id: string } }[]) => xs.map((x) => x.recipe.id).sort()
@@ -280,6 +283,8 @@ describe('TC-14 no-match situation', () => {
     expect(byId.time).toMatchObject({ patch: { maxPrep: null }, resultCount: 1 })
     expect(byId['goal-high-protein'].resultCount).toBe(1)
     expect(byId['goal-vegetarian'].resultCount).toBe(1)
+    // Re-specified in round 2 (before re-run): the new 'No preference' goal adds one suggestion.
+    expect(byId['goal-any']).toMatchObject({ label: 'Remove the dietary goal', resultCount: 1 })
   })
   it('applying each suggestion produces the promised number of matches', () => {
     for (const s of r.suggestions) {

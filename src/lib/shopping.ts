@@ -1,4 +1,5 @@
-import { recipeCost } from './recommend'
+import { type Availability, ingredientAvailability, packFor } from './availability'
+import { recipeCost, storeOf } from './recommend'
 import type { Aisle, Dataset, Recipe, Unit } from './types'
 
 /**
@@ -13,6 +14,11 @@ import type { Aisle, Dataset, Recipe, Unit } from './types'
  *
  * Recipe cost is defined as `perServingCents × servings`, so the figure on
  * the recipe card always multiplies exactly into the list total.
+ *
+ * With a demonstration store selected, each line names the store's own
+ * product and pack, carries its simulated availability, and the till total
+ * counts only items confirmed in stock. Items to check are totalled
+ * separately; unavailable items are listed but not counted.
  */
 
 export interface ShoppingItem {
@@ -30,6 +36,13 @@ export interface ShoppingItem {
   packPrice: number | null
   /** packsToBuy × packPrice in cents, or null if unpriced. */
   shelfCents: number | null
+  /** Where the pack and price came from. */
+  priceSource: 'store' | 'reference'
+  /** The store's product name, or null (no store, not stocked, or no record). */
+  productName: string | null
+  /** Simulated availability at the selected store; null when no store is selected. */
+  availability: Availability | null
+  availabilityReason: string | null
   allergenInfoMissing: boolean
   notes: string[]
 }
@@ -49,6 +62,8 @@ export interface ShoppingTotals {
 export interface ShoppingList {
   recipeId: string
   recipeTitle: string
+  storeId: string | null
+  storeName: string | null
   servings: number
   items: ShoppingItem[]
   totals: ShoppingTotals
@@ -82,7 +97,13 @@ export function packsNeeded(needed: number, packSize: number): number {
   return Math.ceil(needed / packSize - 1e-9)
 }
 
-export function buildShoppingList(recipe: Recipe, servings: number, ds: Dataset): ShoppingList {
+export function buildShoppingList(
+  recipe: Recipe,
+  servings: number,
+  ds: Dataset,
+  storeId: string | null = null,
+): ShoppingList {
+  const store = storeOf(ds, storeId)
   if (!Number.isInteger(servings) || servings < 1) {
     throw new Error(`Servings must be a positive whole number (received ${servings})`)
   }
@@ -99,8 +120,10 @@ export function buildShoppingList(recipe: Recipe, servings: number, ds: Dataset)
   const items: ShoppingItem[] = [...merged.entries()].map(([id, { needed, notes }]) => {
     const ing = ds.ingredients[id]
     if (!ing) throw new Error(`Unknown ingredient "${id}"`)
-    const packsToBuy = packsNeeded(needed, ing.pack.size)
-    const price = ing.pack.price
+    const { pack, source } = packFor(ing, store)
+    const packsToBuy = packsNeeded(needed, pack.size)
+    const price = pack.price
+    const avail = store ? ingredientAvailability(store, ing) : null
     return {
       ingredientId: id,
       name: ing.name,
@@ -109,11 +132,15 @@ export function buildShoppingList(recipe: Recipe, servings: number, ds: Dataset)
       unit: ing.unit,
       pieceName: ing.pieceName,
       needed,
-      packSize: ing.pack.size,
-      packLabel: ing.pack.label,
+      packSize: pack.size,
+      packLabel: pack.label,
       packsToBuy,
       packPrice: price,
       shelfCents: price === null ? null : packsToBuy * Math.round(price * 100),
+      priceSource: source,
+      productName: avail?.product?.name ?? null,
+      availability: avail?.status ?? null,
+      availabilityReason: avail?.reason ?? null,
       allergenInfoMissing: ing.allergens === null,
       notes,
     }
@@ -123,12 +150,14 @@ export function buildShoppingList(recipe: Recipe, servings: number, ds: Dataset)
     (a, b) => AISLE_ORDER.indexOf(a.aisle) - AISLE_ORDER.indexOf(b.aisle) || a.name.localeCompare(b.name),
   )
 
-  const cost = recipeCost(recipe, ds)
+  const cost = recipeCost(recipe, ds, store)
   const sum = (xs: ShoppingItem[]) => xs.reduce((t, i) => t + (i.shelfCents ?? 0), 0)
 
   return {
     recipeId: recipe.id,
     recipeTitle: recipe.title,
+    storeId: store?.id ?? null,
+    storeName: store?.name ?? null,
     servings,
     items,
     totals: {
@@ -153,4 +182,25 @@ export function toggleCollected(collected: ReadonlySet<string>, id: string): Set
   if (next.has(id)) next.delete(id)
   else next.add(id)
   return next
+}
+
+/**
+ * Till totals for a store-based list.
+ *  - till: items confirmed in stock (or every item when no store is selected)
+ *  - toCheck: items whose availability is unknown, at their estimated price
+ *  - unavailable: items the store does not have; not counted in any total
+ */
+export function tillSummary(list: ShoppingList, includeStaples: boolean) {
+  const counted = list.items.filter((i) => includeStaples || !i.staple)
+  const sum = (xs: ShoppingItem[]) => xs.reduce((t, i) => t + (i.shelfCents ?? 0), 0)
+  const inStock = counted.filter((i) => i.availability === null || i.availability === 'available')
+  const toCheck = counted.filter((i) => i.availability === 'unknown')
+  return {
+    tillCents: sum(inStock),
+    tillCount: inStock.length,
+    toCheckCents: sum(toCheck),
+    toCheck: list.items.filter((i) => i.availability === 'unknown'),
+    unavailable: list.items.filter((i) => i.availability === 'unavailable'),
+    unpricedInTill: inStock.filter((i) => i.shelfCents === null).map((i) => i.name),
+  }
 }

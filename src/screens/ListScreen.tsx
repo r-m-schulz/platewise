@@ -1,8 +1,8 @@
-import { Check, Info, RotateCcw, ShieldAlert, ShoppingBasket } from 'lucide-react'
-import { PrimaryButton, Switch } from '../components/ui'
+import { Check, ChevronRight, HelpCircle, Info, RotateCcw, ShieldAlert, ShoppingBasket, XCircle } from 'lucide-react'
+import { PrimaryButton, StockChip, Switch } from '../components/ui'
 import { cx } from '../lib/cx'
 import { formatCents, formatQuantity } from '../lib/format'
-import { AISLE_LABELS, AISLE_ORDER, type ShoppingItem, type ShoppingList, collectedProgress } from '../lib/shopping'
+import { AISLE_LABELS, AISLE_ORDER, type ShoppingItem, type ShoppingList, collectedProgress, tillSummary } from '../lib/shopping'
 
 export function ListScreen({
   list,
@@ -13,6 +13,7 @@ export function ListScreen({
   onIncludeStaples,
   onBrowse,
   onOpenRecipe,
+  onChangeStore,
 }: {
   list: ShoppingList | null
   collected: Set<string>
@@ -22,6 +23,7 @@ export function ListScreen({
   onIncludeStaples: (v: boolean) => void
   onBrowse: () => void
   onOpenRecipe: (id: string) => void
+  onChangeStore: () => void
 }) {
   if (!list) {
     return (
@@ -40,7 +42,8 @@ export function ListScreen({
 
   const progress = collectedProgress(list, collected)
   const { totals } = list
-  const shelf = includeStaples ? totals.shelfCentsAll : totals.shelfCentsExStaples
+  const till = tillSummary(list, includeStaples)
+  const hasStore = list.storeId !== null
   const groups = AISLE_ORDER.map((aisle) => ({ aisle, items: list.items.filter((i) => i.aisle === aisle) })).filter(
     (g) => g.items.length,
   )
@@ -57,6 +60,41 @@ export function ListScreen({
       <p className="mt-1 text-[14px] text-muted">
         {list.servings} serving{list.servings === 1 ? '' : 's'}, {list.items.length} items
       </p>
+
+      <button type="button" onClick={onChangeStore} data-testid="list-store"
+        className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-forest py-1.5 pr-2.5 pl-3 text-[13px] font-semibold text-ivory">
+        <ShoppingBasket size={14} />
+        {list.storeName ? <>At {list.storeName}<span className="font-normal text-ivory/70"> · simulated</span></> : 'No store selected'}
+        <ChevronRight size={15} className="text-ivory/70" />
+      </button>
+
+      {(till.unavailable.length > 0 || till.toCheck.length > 0) && (
+        <section aria-labelledby="before-title" data-testid="before-you-go"
+          className="mt-5 rounded-2xl border border-line bg-paper p-4">
+          <h2 id="before-title" className="font-display text-[18px] text-forest">Before you go</h2>
+          {till.unavailable.length > 0 && (
+            <div className="mt-3">
+              <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-berry">
+                <XCircle size={15} /> Unavailable at {list.storeName}: buy elsewhere or switch store
+              </p>
+              <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-ink/80">
+                {till.unavailable.map((i) => <li key={i.ingredientId}>{i.name}: {i.availabilityReason}</li>)}
+              </ul>
+            </div>
+          )}
+          {till.toCheck.length > 0 && (
+            <div className="mt-3">
+              <p className="flex items-center gap-1.5 text-[13.5px] font-semibold text-ochre">
+                <HelpCircle size={15} /> Check in store: no stock information
+              </p>
+              <ul className="mt-1 space-y-0.5 pl-6 text-[13px] text-ink/80">
+                {till.toCheck.map((i) => <li key={i.ingredientId}>{i.name}: {i.availabilityReason}</li>)}
+              </ul>
+            </div>
+          )}
+          <p className="mt-3 text-[12px] text-faint">Not knowing is not the same as in stock. These items are kept out of the till total.</p>
+        </section>
+      )}
 
       <div className="mt-5" aria-live="polite">
         <div className="tabular flex items-center justify-between text-[13px]">
@@ -110,13 +148,25 @@ export function ListScreen({
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="font-semibold text-ink">At the till</dt>
                 <dd className="text-[24px] leading-none font-bold tracking-tight text-forest" data-testid="shelf-total">
-                  {formatCents(shelf)}{totals.complete ? '' : '+'}
+                  {formatCents(till.tillCents)}{till.unpricedInTill.length ? '+' : ''}
                 </dd>
               </div>
               <p className="mt-1 text-[12.5px] leading-snug text-muted">
-                Whole packs, {includeStaples ? 'including' : 'excluding'} cupboard staples.
+                Whole packs{hasStore ? `, items in stock at ${list.storeName}` : ''}, {includeStaples ? 'including' : 'excluding'} cupboard staples.
               </p>
             </div>
+            {till.toCheckCents > 0 && (
+              <div className="flex items-baseline justify-between gap-4" data-testid="tocheck-total">
+                <dt className="text-ochre">Plus items to check, if found</dt>
+                <dd className="font-semibold text-ochre">≈ {formatCents(till.toCheckCents)}</dd>
+              </div>
+            )}
+            {till.unavailable.length > 0 && (
+              <div className="flex items-baseline justify-between gap-4">
+                <dt className="text-berry">Unavailable here</dt>
+                <dd className="text-[13px] font-semibold text-berry">{till.unavailable.length} item{till.unavailable.length === 1 ? '' : 's'}, not counted</dd>
+              </div>
+            )}
             <div className="border-t border-dashed border-line-strong pt-3">
               <div className="flex items-baseline justify-between gap-4">
                 <dt className="font-semibold text-ink">Recipe cost</dt>
@@ -146,7 +196,7 @@ export function ListScreen({
 
       <p className="mt-5 flex gap-2 text-[12.5px] leading-relaxed text-muted">
         <Info size={14} className="mt-0.5 shrink-0" />
-        Illustrative demo prices, not live retailer prices or stock. Actual prices and pack sizes will differ.
+        Fictional store, illustrative prices and simulated stock. Not live retailer data. Actual products, prices and pack sizes will differ.
       </p>
     </div>
   )
@@ -178,16 +228,27 @@ function ItemRow({
           <span className={cx('block text-[15px] leading-snug transition', checked ? 'text-faint line-through decoration-forest/40' : 'text-ink')}>
             {item.name}
           </span>
+          {item.productName && item.availability !== 'unavailable' && (
+            <span className="block truncate text-[12.5px] text-muted">{item.productName}</span>
+          )}
           <span className="tabular block text-[12.5px] text-muted">
             Need {formatQuantity(item.needed, item.unit, item.pieceName)}
-            <span className="text-faint">, buy {packText}</span>
+            {item.availability !== 'unavailable' && <span className="text-faint">, buy {packText}</span>}
           </span>
+          {item.availability && item.availability !== 'available' && (
+            <span className="mt-1 block"><StockChip status={item.availability} compact /></span>
+          )}
           {item.allergenInfoMissing && (
             <span className="mt-0.5 flex items-center gap-1 text-[12px] text-ochre"><ShieldAlert size={12} /> Allergen info missing</span>
           )}
         </span>
-        <span className={cx('tabular shrink-0 text-right text-[14px] font-semibold', muted ? 'text-faint' : 'text-ink')}>
-          {item.shelfCents === null ? <span className="text-[12px] font-medium text-ochre">No price</span> : formatCents(item.shelfCents)}
+        <span className={cx('tabular shrink-0 text-right text-[14px] font-semibold',
+          muted || item.availability === 'unavailable' ? 'text-faint' : item.availability === 'unknown' ? 'text-ochre' : 'text-ink')}>
+          {item.availability === 'unavailable'
+            ? <span className="text-[12px] font-medium">Not here</span>
+            : item.shelfCents === null
+              ? <span className="text-[12px] font-medium text-ochre">No price</span>
+              : <>{item.availability === 'unknown' && '≈ '}{formatCents(item.shelfCents)}</>}
         </span>
       </label>
     </li>

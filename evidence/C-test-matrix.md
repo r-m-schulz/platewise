@@ -43,6 +43,35 @@ Bolognese €2.37 · Tofu stir-fry €2.38 · Chicken bowl €2.49 · Fajita wra
 | TC-14 | No-match situation | Goal Gluten-free, €1.50, max 15 minutes | 0 matches. Suggestions offered, each with a correct result count: raise budget to €2.50 (1), remove time limit (1), try high protein (1), try vegetarian (1). Applying a suggestion produces that number of matches. | Auto |
 | TC-15 | Empty states | (a) Open the List tab before choosing a recipe. (b) Hide held-back recipes on the Data screen. | (a) An empty state explains there is no list yet and offers a button to browse recipes. (b) The held-back section disappears from the recipe screen. | Auto-UI |
 
+### 2a. Store-availability cases (added 11 December 2026, before execution)
+
+Added during the **pre-user-testing design refinements** (round 2; see
+`B-development-log.md`). They are not a response to user feedback; no user
+testing has taken place. The expected results below were written from the demo
+store catalogues (`src/data/stores.ts`) and hand arithmetic **before** the new
+tests were written or run.
+
+Store facts used below (all fictional and simulated):
+**Fernlea Market** uses the reference prices; prawns *out of stock*, fajita seasoning
+*listed, availability not recorded*, tofu *no catalogue record*.
+**Tidewell Express** is about 10% cheaper with some different pack sizes (chicken 300 g €3.29,
+basmati 500 g €0.99); salmon, halloumi, risotto rice and prawns *not sold*; baby spinach
+*out of stock*; peppers *listed, availability not recorded*; harissa and hard cheese *no record*.
+
+| ID | Area | Scenario / input | Expected result | Type |
+|---|---|---|---|---|
+| TC-16 | Ingredient availability statuses | Look up individual ingredients at each store | Fernlea, fajita wraps: 7 of 8 ingredients *available*, 1 *unknown* (fajita seasoning, reason "Listed, but no availability recorded"). Fernlea tofu: *unknown* (no record in the catalogue). Fernlea prawns: *unavailable* (out of stock). Tidewell salmon: *unavailable* (not sold there). | Auto |
+| TC-17 | Unknown is never treated as available | Fajita wraps at Fernlea, any goal, €5.00: (a) "only fully in stock" off; (b) on | Recipe is not reported as fully available. (a) It is a match showing 1 item to check. (b) It is **held back** (not matched, not excluded) with a reason naming fajita seasoning. | Auto |
+| TC-18 | Store changes the recommendations | (a) Default first-visit preferences. (b) Any goal, €5.00, Fernlea, only fully in stock. (c) Same at Tidewell. | (a) All 15 recipes are matches (the refined defaults no longer hide half the collection). (b) 11 matches; fajita wraps, tofu stir-fry and burrito bowl held back (items to check); prawn fried rice excluded (prawns out of stock). (c) 5 matches (oats, turkey chilli, chicken bowl, tofu stir-fry, burrito bowl); fajita wraps, shakshuka (peppers) and bolognese (hard cheese) held back; the other 7 excluded because an ingredient is unavailable. | Auto |
+| TC-19 | Store-specific shopping list and cost | Chicken bowl ×4; omelette per serving; store score | Tidewell list names the product "Tidewell Everyday chicken breast fillets", 2 × 300 g, €6.58. Till total excluding staples €10.62; including staples €15.80. Fernlea till excluding staples €16.38. Omelette costs €1.92 per serving at Tidewell vs €2.18 at Fernlea. Chicken bowl store-fit points: Fernlea 15/15; omelette at Tidewell 12/15 (spinach unavailable). | Auto |
+| TC-20 | Saved preferences | Save then load; then load corrupted / invalid data | Preferences, selected store, current list and ticked items survive a save–load round trip. Invalid JSON, an unknown store id or out-of-range values fall back to the defaults field by field; the app never crashes on bad saved data. | Auto |
+| TC-21 | Store flow in the browser | Choose Tidewell Express on the store map, open shakshuka, add to list | Store screen labels the map and stock as simulated. Recipe cards show an availability line. The list names Tidewell Express and a "Before you go" panel lists peppers as "Check in store"; peppers are not counted in the in-stock till total. | Auto-UI |
+
+**TC-14 re-specified (before re-run).** The new "No preference" goal adds one
+suggestion to the no-match case: "Remove the dietary goal" (1 match, overnight
+oats). The other four suggestions and their counts are unchanged. TC-01 … TC-15
+run in *reference mode* (no store selected), so their other expectations are unchanged.
+
 ## 3. Results (executed 11 December 2026)
 
 Raw output: `evidence/test-output/2026-12-11-run-1-unit.txt` (first execution),
@@ -78,6 +107,36 @@ to wait for the expected element, it passed 6 consecutive runs plus the final
 recorded run (see Development log, entry 11). Two supporting router tests were added later
 (entry 15). The final recorded unit run therefore shows 43 passing tests.
 
+## 3a. Results, round 2: store refinements (executed 11 December 2026)
+
+Raw output: `evidence/test-output/2026-12-11-round2-run-1-unit.txt` (first
+execution of TC-16 … TC-20 and the re-specified TC-14),
+`evidence/test-output/2026-12-11-round2-unit-final.txt` (final run, verbose) and
+`evidence/test-output/2026-12-11-round2-ui-check.txt` (scripted browser check).
+
+| ID | Actual result | Outcome | Observations |
+|---|---|---|---|
+| TC-01 … TC-13, TC-15 | Re-run unchanged in reference mode (no store): all assertions pass. | **Pass** | The new score weights (35/25/15/15/10) did not change any match set; the V1 tests check sets and figures, not ranks. |
+| TC-14 (re-specified) | 0 matches; the four original suggestions and counts are unchanged, plus "Remove the dietary goal" with 1 result. Applying each gives the promised count. | **Pass** | |
+| TC-16 | Fajita wraps at Fernlea: 7 available, 1 unknown (fajita seasoning, "Listed, but no availability recorded"). Tofu at Fernlea unknown, no record. Prawns at Fernlea unavailable (out of stock). Salmon at Tidewell unavailable ("Not sold at Tidewell Express"). | **Pass** | |
+| TC-17 | Fajita wraps not fully available. Filter off: a match with 1 to check. Filter on: held back, not excluded; the reason names fajita seasoning. | **Pass** | |
+| TC-18 | (a) 15 matches with the default preferences. (b) 11 matches; burrito bowl, fajita wraps and tofu held back; prawn fried rice excluded by store. (c) 5 matches as expected; bolognese, fajita wraps and shakshuka held back; 7 excluded, each with "store" among the reasons. | **Pass** | Matches the hand-worked expectations exactly. |
+| TC-19 | Tidewell chicken product "Tidewell Everyday chicken breast fillets", 2 × 300 g, 658 c. Tidewell till 1062 c / 1580 c with staples; Fernlea 1638 c. Omelette 192 c vs 218 c. Store points 15/15 and 12/15. | **Pass** | Engine figures matched the hand calculations to the cent. |
+| TC-20 | Round trip preserved every saved field. Invalid JSON and invalid field values fell back to defaults; the unknown recipe gave no list and no ticks. Blocked storage returned defaults without errors. | **Pass** | |
+| TC-21 | Store screen showed "Simulated map" and the simulated-stock notice; selecting Tidewell changed the call to action. Cards showed availability lines; the store chip read "Tidewell Express". The shakshuka page showed the store panel with peppers as "Check in store". The list named Tidewell, listed "Mixed peppers" under "Before you go" and showed a separate "items to check" total. | **Pass** | Screenshots `mobile-08` … `mobile-11`, `desktop-04`. |
+
+**Summary (round 2).** All new store cases (TC-16 … TC-21) and the re-specified
+TC-14 passed on their **first** execution. 63 Vitest tests pass: the 43 from V1,
+18 for TC-16 … TC-20 and 2 supporting scenario tests (entry R2-4 in the
+development log). TC-14 gained one assertion inside an existing test. Typecheck and
+lint are clean. The browser check recorded 18 of 18 passes with no console errors.
+It now includes two supporting checks: E2E-10 (settings survive a reload) and
+E2E-11 (clearing saved settings resets the list). These are developer checks,
+**not** user-testing results.
+
+Screenshots in `evidence/screenshots/` were regenerated in this round. The V1
+baseline versions remain in Git history at commit `9aeb398`.
+
 ## 4. Manual checks not yet performed
 
 These need a person and a real device. They have **not** been carried out by
@@ -90,3 +149,5 @@ the developer, and no results are claimed.
 | M-03 | A first-time user understands the difference between "At the till" and "Recipe cost". | Not yet executed: belongs to the usability session (D) |
 | M-04 | Screen-reader walkthrough (VoiceOver / TalkBack) of all four screens. | Not yet executed |
 | M-05 | Behaviour in Safari on iOS (safe-area padding, range slider). | Not yet executed: only Chromium was tested |
+| M-06 | A first-time user understands "Check in store" (unknown) as different from "In stock" and from "Unavailable". | Not yet executed: belongs to the usability session (D) |
+| M-07 | Saved settings behave as expected in Safari private browsing, where storage may be blocked. | Not yet executed |

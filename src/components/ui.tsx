@@ -1,5 +1,6 @@
-import { AlertTriangle, Check, Minus, Plus } from 'lucide-react'
+import { AlertTriangle, Check, HelpCircle, Minus, Plus, Store, X } from 'lucide-react'
 import type { ReactNode } from 'react'
+import { AVAILABILITY_LABELS, availabilitySummary, type Availability, type RecipeAvailability } from '../lib/availability'
 import { cx } from '../lib/cx'
 import type { MatchLabel } from '../lib/recommend'
 
@@ -137,18 +138,21 @@ export function PrimaryButton({
   onClick,
   className,
   type = 'button',
+  disabled = false,
 }: {
   children: ReactNode
   onClick?: () => void
   className?: string
   type?: 'button' | 'submit'
+  disabled?: boolean
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
+      disabled={disabled}
       className={cx(
-        'inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-forest px-6 text-[16px] font-semibold text-ivory shadow-float transition hover:bg-forest-600 active:scale-[0.98]',
+        'inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-forest px-6 text-[16px] font-semibold text-ivory shadow-float transition hover:bg-forest-600 active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100',
         className,
       )}
     >
@@ -204,5 +208,36 @@ export function Switch({
         <span className="absolute top-1 left-1 size-5 rounded-full bg-paper shadow transition peer-checked:translate-x-5" />
       </span>
     </label>
+  )
+}
+
+/**
+ * Availability at the selected (simulated) store. Three visually distinct states:
+ * in stock (sage), check in store (ochre: unknown), unavailable (berry).
+ * "Unknown" never borrows the in-stock styling.
+ */
+export function StockChip({ status, compact = false }: { status: Availability; compact?: boolean }) {
+  const map = {
+    available: { cls: 'bg-sage-100 text-forest', Icon: Check },
+    unknown: { cls: 'bg-ochre-50 text-ochre ring-1 ring-ochre-200', Icon: HelpCircle },
+    unavailable: { cls: 'bg-berry-50 text-berry ring-1 ring-berry-200', Icon: X },
+  }[status]
+  return (
+    <span className={cx('inline-flex shrink-0 items-center gap-1 rounded-full font-semibold leading-none whitespace-nowrap',
+      compact ? 'px-2 py-0.5 text-[11px]' : 'px-2.5 py-1 text-[12px]', map.cls)}>
+      <map.Icon size={compact ? 11 : 12} strokeWidth={2.6} aria-hidden />
+      {AVAILABILITY_LABELS[status]}
+    </span>
+  )
+}
+
+/** One-line availability summary for a recipe at a store, coloured by its worst state. */
+export function AvailabilityLine({ a, className }: { a: RecipeAvailability; className?: string }) {
+  const tone = a.unavailable > 0 ? 'text-berry' : a.unknown > 0 ? 'text-ochre' : 'text-forest'
+  return (
+    <p className={cx('flex items-center gap-1.5 text-[12.5px] font-medium', tone, className)}>
+      <Store size={14} aria-hidden className="shrink-0" />
+      <span className="min-w-0">{availabilitySummary(a)}</span>
+    </p>
   )
 }

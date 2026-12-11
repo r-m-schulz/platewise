@@ -33,6 +33,11 @@
   --color-ochre-50: #fbf3e1;
   --color-ochre-200: #ecd7a6;
 
+  /* "Unavailable at this store" — berry, distinct from unknown (ochre) */
+  --color-berry: #9a3a2c;
+  --color-berry-50: #f9ece8;
+  --color-berry-200: #ebc3b9;
+
   --shadow-card: 0 1px 0 rgb(31 61 44 / 0.04), 0 8px 24px -14px rgb(31 61 44 / 0.22);
   --shadow-float: 0 12px 32px -12px rgb(22 48 31 / 0.35);
 

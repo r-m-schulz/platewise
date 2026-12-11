@@ -24,6 +24,33 @@ function patchRecipe(ds: Dataset, id: string, patch: Partial<Dataset['recipes'][
   return { ...ds, recipes: ds.recipes.map((r) => (r.id === id ? { ...r, ...patch } : r)) }
 }
 
+function patchStoreProduct(
+  ds: Dataset,
+  storeId: string,
+  ingredientId: string,
+  patch: (p: Dataset['stores'][string]['products'][string]) => Dataset['stores'][string]['products'][string],
+): Dataset {
+  const store = ds.stores[storeId]
+  const product = store?.products[ingredientId]
+  if (!store || !product) return ds
+  return {
+    ...ds,
+    stores: { ...ds.stores, [storeId]: { ...store, products: { ...store.products, [ingredientId]: patch(product) } } },
+  }
+}
+
+/** Removes a price everywhere it is held: the reference pack and every store's product. */
+function removePrice(ds: Dataset, ingredientId: string, note: string): Dataset {
+  let out = patchIngredient(ds, ingredientId, {
+    pack: { ...ds.ingredients[ingredientId].pack, price: null },
+    dataNote: note,
+  })
+  for (const storeId of Object.keys(out.stores)) {
+    out = patchStoreProduct(out, storeId, ingredientId, (p) => (p.pack ? { ...p, pack: { ...p.pack, price: null } } : p))
+  }
+  return out
+}
+
 export const GAP_SCENARIOS: GapScenario[] = [
   {
     id: 'spinach-allergens',
@@ -47,10 +74,7 @@ export const GAP_SCENARIOS: GapScenario[] = [
     id: 'salmon-price',
     title: 'Remove the price of salmon fillets',
     detail: 'The recipe cost becomes partial and is labelled as incomplete.',
-    apply: (ds) => patchIngredient(ds, 'salmon', {
-      pack: { ...ds.ingredients.salmon.pack, price: null },
-      dataNote: 'Price removed by a data-gap simulation.',
-    }),
+    apply: (ds) => removePrice(ds, 'salmon', 'Price removed by a data-gap simulation.'),
   },
   {
     id: 'feta-vegetarian',
@@ -60,6 +84,12 @@ export const GAP_SCENARIOS: GapScenario[] = [
       vegetarian: null,
       dataNote: 'Vegetarian status removed by a data-gap simulation (rennet source unknown).',
     }),
+  },
+  {
+    id: 'fernlea-eggs-stock',
+    title: 'Remove Fernlea Market’s stock record for eggs',
+    detail: 'Eggs become “check in store” at Fernlea, never assumed to be in stock.',
+    apply: (ds) => patchStoreProduct(ds, 'fernlea', 'eggs', (p) => ({ ...p, status: 'unknown' })),
   },
 ]
 

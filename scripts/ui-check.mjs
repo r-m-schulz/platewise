@@ -1,5 +1,6 @@
 /**
- * Scripted browser check (Auto-UI tests TC-11 and TC-15, plus an end-to-end flow).
+ * Scripted browser check (Auto-UI tests TC-11, TC-15 and TC-21, plus an end-to-end flow).
+ * Each viewport opens a fresh browser context, so no saved settings carry over between them.
  *
  * Usage:
  *   npm run build && npx vite preview --port 4173   (in one terminal)
@@ -127,6 +128,56 @@ const shot = async (p, name, fullPage = false) => {
   await p.close()
 }
 
+// ── Store flow (390 × 844) — TC-21 and saved settings ─────────────────────
+{
+  const p = await page(390, 844)
+  await p.goto(`${BASE}#store`)
+  const simLabel = await visible(p.getByText('Simulated map'))
+  const simNote = await visible(p.getByText('Simulated stores and stock'))
+  await shot(p, 'mobile-08-store')
+  await shot(p, 'mobile-08-store-full', true)
+  await p.getByTestId('store-tidewell').click()
+  const cont = p.getByRole('button', { name: /Continue with Tidewell Express/ })
+  check('TC-21a', 'Store screen labels map and stock as simulated; selecting Tidewell updates the CTA',
+    simLabel && simNote && (await visible(cont)))
+  await cont.click()
+  await p.waitForURL(/#recipes/)
+  const chip = (await p.getByTestId('discover-store').textContent())?.trim()
+  const availLine = await visible(p.getByText(/ingredients in stock|of \d+ in stock/))
+  check('TC-21b', 'Recipe cards show availability at the selected store', chip === 'Tidewell Express' && availLine, chip)
+  await shot(p, 'mobile-09-recipes-tidewell')
+
+  await p.goto(`${BASE}#recipe-feta-shakshuka`)
+  const panel = await visible(p.getByTestId('store-panel'))
+  const pepperChip = await visible(p.getByTestId('ingredient-peppers').getByText('Check in store'))
+  check('TC-21c', 'Recipe detail shows a store panel and marks peppers "Check in store"', panel && pepperChip)
+  await shot(p, 'mobile-10-recipe-store')
+  await shot(p, 'mobile-10-recipe-store-full', true)
+  await p.getByRole('button', { name: /Create shopping list for 2/ }).click()
+  await p.waitForURL(/#list/)
+  const listStore = (await p.getByTestId('list-store').textContent()) ?? ''
+  const byg = p.getByTestId('before-you-go')
+  const bygPeppers = (await visible(byg)) && (await byg.getByText(/Mixed peppers/).count()) > 0
+  const toCheck = await visible(p.getByTestId('tocheck-total'))
+  check('TC-21d', 'List names Tidewell, lists peppers under "Before you go", keeps them out of the till total',
+    listStore.includes('Tidewell Express') && bygPeppers && toCheck, listStore.trim())
+  await p.getByRole('checkbox', { name: /Feta/ }).check({ force: true })
+  await shot(p, 'mobile-11-list-store')
+  await shot(p, 'mobile-11-list-store-full', true)
+
+  await p.reload()
+  await p.waitForTimeout(400)
+  const kept = ((await p.getByTestId('list-store').textContent()) ?? '').includes('Tidewell Express') &&
+    ((await p.getByTestId('list-progress').textContent()) ?? '').startsWith('1 of')
+  check('E2E-10', 'Store, list and ticks survive a page reload (saved locally)', kept)
+  await p.goto(`${BASE}#data`)
+  await p.getByRole('button', { name: /Clear saved settings/ }).click()
+  await p.reload()
+  await p.goto(`${BASE}#list`)
+  check('E2E-11', 'Clearing saved settings resets the list', await visible(p.getByTestId('list-empty')))
+  await p.close()
+}
+
 // ── Desktop layout (1280 × 860) ────────────────────────────────────────────
 {
   const p = await page(1280, 860)
@@ -136,6 +187,8 @@ const shot = async (p, name, fullPage = false) => {
   await shot(p, 'desktop-02-recipe-detail')
   await p.goto(`${BASE}#plan`)
   await shot(p, 'desktop-03-preferences')
+  await p.goto(`${BASE}#store`)
+  await shot(p, 'desktop-04-store')
   const bottomNavHidden = !(await p.locator('nav.fixed').isVisible())
   check('E2E-8', 'Desktop uses top navigation (bottom bar hidden)', bottomNavHidden)
   await p.close()

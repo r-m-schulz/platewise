@@ -2,7 +2,7 @@ import { ChevronRight, Clock, Flame } from 'lucide-react'
 import { formatCents } from '../lib/format'
 import type { Evaluation } from '../lib/recommend'
 import { RecipeImage } from './RecipeImage'
-import { LabelChip } from './ui'
+import { AvailabilityLine, LabelChip } from './ui'
 
 export function RecipeCard({ ev, rank, onOpen }: { ev: Evaluation; rank: number; onOpen: () => void }) {
   const { recipe, cost } = ev
@@ -37,6 +37,7 @@ export function RecipeCard({ ev, rank, onOpen }: { ev: Evaluation; rank: number;
             <span className="text-ochre">Nutrition not available</span>
           )}
         </div>
+        {ev.availability && <AvailabilityLine a={ev.availability} className="mt-2" />}
         <div className="mt-3 flex flex-wrap gap-1.5">
           {positives.map((l) => <LabelChip key={l.id} label={l} />)}
           {cautions.map((l) => <LabelChip key={l.id} label={l} />)}

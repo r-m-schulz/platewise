@@ -4,12 +4,16 @@
 
 Platewise is a mobile-first web prototype built for a university Digital
 Entrepreneurship & AI assignment. You choose a dietary goal and a budget per
-serving. It ranks recipes from a small demonstration dataset with transparent
-rules and turns your pick into a shopping list scaled to your servings.
+serving and choose one of two fictional demo stores. It ranks recipes from a
+small demonstration dataset with transparent rules, using that store's
+simulated products, prices and stock. It then turns your pick into a shopping
+list scaled to your servings.
 
 > **Prototype notice.** All prices, pack sizes and nutrition figures are
-> illustrative estimates in a demonstration dataset. They are not live
-> retailer data. Platewise is not affiliated with any retailer and does not
+> illustrative estimates in a demonstration dataset. The two stores ("Fernlea
+> Market" and "Tidewell Express" in the fictional town of Brindle Bay), their
+> locations, products and stock levels are invented and simulated. Nothing is
+> live retailer data and no GPS is used. Platewise is not affiliated with any retailer and does not
 > provide medical or dietary advice. It cannot confirm that a recipe is
 > suitable for coeliac disease or a food allergy.
 
@@ -17,11 +21,12 @@ rules and turns your pick into a shopping list scaled to your servings.
 
 | Screen | What you can do |
 |---|---|
-| **Plan** | Pick high protein, vegetarian or gluten-free; set budget per serving (€1.50–€8.00), servings (1–6) and an optional time limit. The button shows how many recipes match. |
-| **Recipes** | Ranked matches with cost, time, protein and kcal, plus labels such as "Within your budget" and "Quick to prepare". A *Held back* section lists recipes whose fit can't be confirmed because data is missing. When nothing matches, the app suggests changes and says how many recipes each would bring back. |
-| **Recipe** | Estimates tagged *Estimate / Partial / Missing*, "Why it's recommended" with a score breakdown, scaled ingredients, allergen summary and method. |
-| **List** | Items grouped by shop area, packs to buy, tick-off checkboxes and progress. Two separate costs: **At the till** (whole packs) and **Recipe cost** (servings × cost per serving). |
-| **Data** | What the dataset contains, how the rules work, and switches that **simulate missing data** so you can watch recommendations change. |
+| **Plan** | See and change your store. Pick no preference, high protein, vegetarian or gluten-free; set budget per serving (€1.50–€8.00), servings (1–6), an optional time limit and an optional "only recipes fully in stock" filter. The button shows how many recipes match. |
+| **Store** | A schematic map of the fictional town with two demo stores, each showing its address, hours, illustrative distance, catalogue stock counts and how many recipes are fully in stock there. |
+| **Recipes** | Ranked matches with cost at your store, availability ("All 5 ingredients in stock", "9 of 10 in stock, 1 to check"), time, protein and kcal, plus labels such as "Within your budget" and "Quick to prepare". A *Held back* section lists recipes whose fit can't be confirmed because data is missing. When nothing matches, the app suggests changes and says how many recipes each would bring back. |
+| **Recipe** | Estimates tagged *Estimate / Partial / Missing*, "Why it's recommended" with a score breakdown, a store panel with a comparison against the other store, scaled ingredients each marked *In stock / Check in store / Unavailable*, allergen summary and method. |
+| **List** | The store's demo products, grouped by shop area, with packs to buy, prices and availability. A **Before you go** panel lists items to check and items unavailable at the store. Tick-off checkboxes and progress. Separate costs: **At the till** (whole packs of items confirmed in stock), items to check, and **Recipe cost** (servings × cost per serving). |
+| **Data** | What the dataset contains, how the rules work, and switches that **simulate missing data** so you can watch recommendations change, store data facts, and a button to clear saved settings. |
 
 ## How recommendations work (no AI at runtime)
 
@@ -31,9 +36,10 @@ Version 1 uses deterministic rules in [`src/lib/recommend.ts`](src/lib/recommend
    - High protein: at least 30 g estimated protein per serving.
    - Vegetarian: every ingredient marked vegetarian.
    - Gluten-free: no gluten and no "may contain gluten" in any ingredient, **and** allergen data present for every ingredient.
-2. **Budget and time**: estimated recipe cost per serving (in whole cents) ≤ budget; time ≤ limit.
-3. **Status**: any fail → excluded; goal *unknown* → **held back** (never a match); otherwise a match.
-4. **Score out of 100** for ranking: goal fit 40, budget fit 30, time fit 20, data completeness 10.
+2. **Budget and time**: estimated recipe cost per serving at the selected store (in whole cents) ≤ budget; time ≤ limit. Store prices fall back to the reference estimate when the store has none.
+3. **Store availability** ([`src/lib/availability.ts`](src/lib/availability.ts)): only an explicit "in stock" record counts as available. A listed product without a status, or no record, is *unknown* ("check in store"). With "only fully in stock" on, an unavailable item excludes the recipe, and an unknown item holds it back.
+4. **Status**: any fail → excluded; goal or (with the filter) stock *unknown* → **held back** (never a match); otherwise a match.
+5. **Score out of 100** for ranking: goal fit 35, budget fit 25, time fit 15, share of ingredients confirmed in stock 15, data completeness 10.
 
 **Missing data is never treated as safe.** A `null` allergen declaration,
 vegetarian flag, price or nutrition value is "unknown". The engine withholds
@@ -57,7 +63,7 @@ on the same Wi-Fi, run `npm run dev -- --host` and open the network URL.
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Development server |
-| `npm test` | Unit tests (Vitest): the 15 predefined test cases plus dataset checks |
+| `npm test` | Unit tests (Vitest): the predefined test cases (TC-01 … TC-20) plus dataset and router checks |
 | `npm run build` | Type-check and production build to `dist/` |
 | `npm run preview` | Serve the production build (port 4173) |
 | `npm run lint` | Lint with oxlint |
@@ -135,19 +141,21 @@ git push -u origin main
 
 ## Scope of Version 1
 
-**Included:** preferences, rule-based recommendations, recipe details,
-scaled shopping list, data-reliability handling and simulation.
+**Included:** preferences, two simulated demo stores with availability,
+rule-based recommendations, recipe details, a store-specific scaled shopping
+list, data-reliability handling and simulation, and settings saved in the
+browser (`localStorage` only, nothing leaves the device).
 
 **Deliberately excluded:** ingredient substitution, accounts and login, saved
-profiles, payments, retailer APIs, live prices or stock, AI/LLM integrations,
-and backend infrastructure. Version 2 will be decided after real user testing
+profiles, payments, retailer APIs, real prices or stock, GPS, pantry tracking,
+AI/LLM integrations, and backend infrastructure. Version 2 will be decided after real user testing
 (`evidence/E-version-2-change-decisions.md`).
 
 ## Known limitations
 
 See [`evidence/A-mvp-overview.md`](evidence/A-mvp-overview.md#5-known-limitations). In short: demo data only,
 simplified allergen model, illustrations instead of photos, one recipe per
-list, nothing persists after a reload, Chromium-only automated checks, and no
+list, simulated stores only, Chromium-only automated checks, and no
 user testing yet.
 
 ## Development note
